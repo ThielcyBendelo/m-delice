@@ -3,50 +3,16 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { resolveAvatarUrl } from '../../utils/avatarUrl';
 import {
   FaBars,
-  FaBuilding,
-  FaChartBar,
   FaChevronLeft,
-  FaCoins,
-  FaCreditCard,
-  FaFileInvoiceDollar,
-  FaFileMedical,
-  FaHeartbeat,
-  FaHome,
   FaSearch,
-  FaShieldAlt,
   FaSignOutAlt,
   FaTimes,
-  FaUserCircle,
-  FaUsers,
-  FaUserShield,
-  FaWhatsapp,
 } from 'react-icons/fa';
 import authService from '../../services/authService';
-
-const STAFF_ROLES = new Set(['admin', 'agent', 'underwriter', 'claims_manager', 'finance']);
-
-const NAV_ITEMS = [
-  { path: '/dashboard', label: 'Vue d’ensemble', icon: FaHome, roles: 'all', exact: true },
-  { path: '/dashboard/verification', label: 'Vérification', icon: FaShieldAlt, roles: 'staff' },
-  { path: '/dashboard/claims', label: 'Sinistres', icon: FaFileMedical, roles: ['admin', 'agent', 'underwriter', 'claims_manager'] },
-  { path: '/dashboard/clients', label: 'Bénéficiaires', icon: FaUsers, roles: 'staff' },
-  { path: '/dashboard/subscribers', label: 'Souscripteurs', icon: FaUserShield, roles: 'staff' },
-  { path: '/dashboard/payments', label: 'Paiements', icon: FaCreditCard, roles: 'all' },
-  { path: '/dashboard/invoices', label: 'Factures & quittances', icon: FaFileInvoiceDollar, roles: 'all' },
-  { path: '/dashboard/analytics', label: 'Analyses & statistiques', icon: FaChartBar, roles: 'staff' },
-  { path: '/dashboard/messages', label: 'Communications', icon: FaWhatsapp, roles: 'staff' },
-  { path: '/dashboard/finance', label: 'Contrôle financier', icon: FaCoins, roles: ['admin', 'finance'] },
-  { path: '/dashboard/organizations', label: 'Organisations', icon: FaBuilding, roles: ['admin'] },
-  { path: '/dashboard/regions', label: 'Régions & agents', icon: FaUsers, roles: ['admin'] },
-  { path: '/dashboard/health', label: 'Santé du système', icon: FaHeartbeat, roles: ['admin'] },
-  { path: '/dashboard/profile', label: 'Mon profil', icon: FaUserCircle, roles: 'all' },
-];
-
-function canAccess(item, role) {
-  if (item.roles === 'all') return true;
-  if (item.roles === 'staff') return STAFF_ROLES.has(role);
-  return item.roles.includes(role);
-}
+import {
+  STAFF_ROLES,
+  getAccessibleDashboardItems,
+} from '../config/dashboardNav';
 
 function getInitials(user) {
   const first = String(user?.firstName || user?.FirstName || '').trim();
@@ -88,7 +54,7 @@ export default function AdminLayout() {
   const currentUser = authService.getCurrentUser() || {};
   const role = String(currentUser.role || 'client').toLowerCase();
   const isStaff = STAFF_ROLES.has(role);
-  const menuItems = NAV_ITEMS.filter((item) => canAccess(item, role));
+  const menuItems = getAccessibleDashboardItems(role);
   const displayName = currentUser.name
     || `${currentUser.firstName || currentUser.FirstName || ''} ${currentUser.lastName || currentUser.LastName || ''}`.trim()
     || 'Utilisateur ESNAS';

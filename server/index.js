@@ -14,7 +14,8 @@ dotenv.config({ path: path.resolve(__dirname, '../src/.env') });
 
 const app = express();
 const PORT = Number(process.env.PORT || 5000);
-const HOST = process.env.HOST || '0.0.0.0';
+const rawHost = String(process.env.HOST || '').trim();
+const HOST = rawHost && rawHost !== '0.0.0.0' ? rawHost : undefined;
 
 const defaultOrigins = ['http://localhost:5173', 'http://127.0.0.1:5173'];
 const corsOrigins = (process.env.CORS_ORIGINS || defaultOrigins.join(','))
@@ -62,10 +63,16 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
-app.listen(PORT, HOST, () => {
-  console.log('ESNAS API listening on http://' + HOST + ':' + PORT + '/api/health');
+const onServerReady = () => {
+  console.log('ESNAS API listening on http://' + (HOST || 'localhost') + ':' + PORT + '/api/health');
   if (process.env.AUTOMATION_ENABLED !== 'false') {
     startAutomationJobs();
   }
   startOutboxWorker();
-});
+};
+
+if (HOST) {
+  app.listen(PORT, HOST, onServerReady);
+} else {
+  app.listen(PORT, onServerReady);
+}

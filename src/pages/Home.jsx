@@ -338,7 +338,7 @@ const products = [
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.45 }}
-                    className="h-[260px] sm:h-[320px] w-full object-cover object-center opacity-75"
+                    className="h-[360px] sm:h-[600px] w-full object-cover object-center opacity-75"
                   />
                 </AnimatePresence>
 

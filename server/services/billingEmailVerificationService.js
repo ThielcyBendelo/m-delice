@@ -30,7 +30,10 @@ const billingEmailVerificationService = {
       .query(`SELECT TOP 1 CreatedAt FROM BillingEmailVerificationChallenges
         WHERE UserID=@UID ORDER BY CreatedAt DESC`);
     if (latest.recordset[0] && Date.now() - new Date(latest.recordset[0].CreatedAt).getTime() < COOLDOWN_MS) {
-      throw new Error('Un code de vérification vient déjà d être envoyé. Attendez une minute.');
+      const err = new Error('Un code de vérification vient déjà d être envoyé. Attendez une minute.');
+      err.statusCode = 429;
+      err.code = 'COOLDOWN';
+      throw err;
     }
     await pool.request().input('UID', sql.Int, userId).query(`UPDATE BillingEmailVerificationChallenges
       SET Status=N'cancelled' WHERE UserID=@UID AND Status=N'pending'`);

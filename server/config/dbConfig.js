@@ -126,6 +126,14 @@ function getPoolPromise() {
         console.log(`Tentative fallback serveur -> ${fallback}`);
         return connectOnce('fallback', fallback);
       })
+      .then((pool) => {
+        if (pool && typeof pool.on === 'function') {
+          pool.on('error', () => {
+            connectionPromise = null;
+          });
+        }
+        return pool;
+      })
       .catch((finalErr) => {
         connectionPromise = null;
         console.error('Echec critique SQL Server:', finalErr.message);
@@ -136,7 +144,13 @@ function getPoolPromise() {
       });
   }
 
-  return connectionPromise;
+  return connectionPromise.then((pool) => {
+    if (pool && pool.connected === false && !pool.connecting) {
+      connectionPromise = null;
+      return getPoolPromise();
+    }
+    return pool;
+  });
 }
 
 const poolPromise = {

@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import authService from '../services/authService';
 import notificationService from '../services/notificationService';
-import { FaShieldAlt, FaArrowRight, FaSpinner, FaGoogle,  FaHome, FaEnvelope, FaLock, FaEye } from 'react-icons/fa';
-import TurnstileField from './TurnstileField';
+import { FaShieldAlt, FaArrowRight, FaSpinner, FaGoogle, FaHome, FaEnvelope, FaLock, FaEye, FaEyeSlash } from 'react-icons/fa';
+// import TurnstileField from './TurnstileField';
 
 const GIS_SRC = 'https://accounts.google.com/gsi/client';
 
@@ -36,16 +36,16 @@ export default function SecureLogin() {
   const [googleReady, setGoogleReady] = useState(false);
   const [googleClientId, setGoogleClientId] = useState('');
   const [credentials, setCredentials] = useState({ email: '', password: '' });
-  const [turnstileToken, setTurnstileToken] = useState('');
+  // const [turnstileToken, setTurnstileToken] = useState('');
   const turnstileTokenRef = useRef('');
   const googleBtnRef = useRef(null);
   const [showPassword, setShowPassword] = useState(false);
 
 
-  const updateTurnstileToken = useCallback((token) => {
-    turnstileTokenRef.current = token;
-    setTurnstileToken(token);
-  }, []);
+  // const updateTurnstileToken = useCallback((token) => {
+  //   turnstileTokenRef.current = token;
+  //   setTurnstileToken(token);
+  // }, []);
 
   const continueAfterLogin = useCallback(() => {
     const destination = location.state?.from || '/dashboard';
@@ -125,7 +125,7 @@ export default function SecureLogin() {
     })();
 
     return function () { cancelled = true; };
-  }, [continueAfterLogin, turnstileToken]);
+  }, [continueAfterLogin]);
 
   const handleInputChange = function (e) {
     var name = e.target.name;
@@ -145,7 +145,7 @@ export default function SecureLogin() {
     setIsLoading(true);
     try {
       notificationService.info('Vérification sécurisée de vos informations en cours...');
-      var result = await authService.login(credentials.email, credentials.password, turnstileToken);
+      var result = await authService.login(credentials.email, credentials.password);
       if (result && result.success) {
         notificationService.success('Validation de connexion réussie. Bienvenue sur ESNAS.');
         continueAfterLogin();
@@ -254,7 +254,7 @@ export default function SecureLogin() {
 
         {/* Formulaire */}
         <form onSubmit={handleFormSubmit} className="space-y-4">
-          <TurnstileField onToken={updateTurnstileToken} />
+          {/* <TurnstileField onToken={updateTurnstileToken} /> */}
 
           {/* Champ Email */}
           <div className="space-y-1.5">

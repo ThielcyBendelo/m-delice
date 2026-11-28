@@ -633,10 +633,15 @@ const authController = {
   },
 
   async me(req, res) {
+    const userId = Number(req.user?.id);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return res.status(401).json({ success: false, message: 'Session invalide. Reconnectez-vous.' });
+    }
+
     try {
       const pool = await poolPromise;
       const result = await pool.request()
-        .input('UserID', sql.Int, req.user.id)
+        .input('UserID', sql.Int, userId)
         .query('SELECT * FROM Users WHERE UserID = @UserID');
 
       if (!result.recordset.length) {
@@ -646,7 +651,11 @@ const authController = {
       return res.status(200).json({ success: true, user: publicUser(result.recordset[0]) });
     } catch (error) {
       console.error('me:', error);
-      return res.status(500).json({ success: false, message: 'Erreur profil.' });
+      const status = isTransientAuthError(error) ? 503 : 500;
+      const message = status === 503
+        ? 'Service d authentification temporairement indisponible.'
+        : 'Erreur profil.';
+      return res.status(status).json({ success: false, message });
     }
   },
 

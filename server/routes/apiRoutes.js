@@ -11,19 +11,32 @@ import hospitalController from '../controllers/hospitalController.js';
 import organizationController from '../controllers/organizationController.js';
 import messagingWebhookController from '../controllers/messagingWebhookController.js';
 import { requireAuth, optionalAuth, requireRole } from '../middleware/authMiddleware.js';
-import { rateLimit, verifyTurnstile } from '../middleware/securityMiddleware.js';
+import { rateLimit } from '../middleware/securityMiddleware.js';
 
 const router = express.Router();
 
 // --- AUTH ---
+// router.get('/auth/config', authController.publicConfig);
+// router.post('/auth/register', rateLimit({ scope: 'auth-register', max: 8 }), authController.register);
+// router.post('/auth/phone/verify', rateLimit({ scope: 'phone-verify', max: 12 }), authController.verifyPhone);
+// router.post('/auth/phone/resend', rateLimit({ scope: 'phone-resend', windowMs: 60 * 1000, max: 3 }), authController.resendPhoneVerification);
+// router.post('/auth/login', rateLimit({ scope: 'auth-login', max: 10 }), authController.login);
+// router.post('/auth/google', rateLimit({ scope: 'auth-google', max: 10 }), authController.google);
+// router.post('/auth/password/forgot', rateLimit({ scope: 'password-forgot', max: 5 }), authController.requestPasswordReset);
+// router.post('/auth/password/reset', rateLimit({ scope: 'password-reset', max: 10 }), authController.resetPassword);
+// router.get('/auth/me', requireAuth, authController.me);
+// router.patch('/auth/profile', requireAuth, authController.updateProfile);
+// router.patch('/auth/password', requireAuth, authController.changePassword);
+// router.patch('/auth/avatar', requireAuth, authController.updateAvatar);
+
 router.get('/auth/config', authController.publicConfig);
-router.post('/auth/register', rateLimit({ scope: 'auth-register', max: 8 }), verifyTurnstile, authController.register);
-router.post('/auth/phone/verify', rateLimit({ scope: 'phone-verify', max: 12 }), authController.verifyPhone);
-router.post('/auth/phone/resend', rateLimit({ scope: 'phone-resend', windowMs: 60 * 1000, max: 3 }), authController.resendPhoneVerification);
-router.post('/auth/login', rateLimit({ scope: 'auth-login', max: 10 }), verifyTurnstile, authController.login);
-router.post('/auth/google', rateLimit({ scope: 'auth-google', max: 10 }), verifyTurnstile, authController.google);
-router.post('/auth/password/forgot', rateLimit({ scope: 'password-forgot', max: 5 }), verifyTurnstile, authController.requestPasswordReset);
-router.post('/auth/password/reset', rateLimit({ scope: 'password-reset', max: 10 }), verifyTurnstile, authController.resetPassword);
+router.post('/auth/register', authController.register);
+router.post('/auth/phone/verify', authController.verifyPhone);
+router.post('/auth/phone/resend', authController.resendPhoneVerification);
+router.post('/auth/login', authController.login);
+router.post('/auth/google', authController.google);
+router.post('/auth/password/forgot', authController.requestPasswordReset);
+router.post('/auth/password/reset', authController.resetPassword);
 router.get('/auth/me', requireAuth, authController.me);
 router.patch('/auth/profile', requireAuth, authController.updateProfile);
 router.patch('/auth/password', requireAuth, authController.changePassword);
@@ -58,7 +71,7 @@ router.put('/admin/organizations/:id', requireAuth, requireRole('admin'), organi
 router.patch('/admin/organizations/:id/active', requireAuth, requireRole('admin'), organizationController.setActive);
 
 // --- QUOTES ---
-router.post('/quotes', rateLimit({ scope: 'quotes', max: 20 }), verifyTurnstile, optionalAuth, quoteController.create);
+router.post('/quotes', rateLimit({ scope: 'quotes', max: 20 }),  optionalAuth, quoteController.create);
 router.get('/quotes', requireAuth, quoteController.list);
 router.get('/quotes/:quoteNumber', requireAuth, quoteController.getByNumber);
 router.patch('/quotes/:quoteNumber/status', requireAuth, requireRole('admin', 'Admin', 'agent', 'Agent', 'underwriter'), quoteController.updateStatus);
@@ -78,7 +91,7 @@ router.get('/claims/:claimNumber', requireAuth, claimController.getOne);
 router.patch('/claims/:claimNumber/status', requireAuth, requireRole('admin', 'Admin', 'agent', 'Agent', 'claims_manager'), claimController.updateStatus);
 
 // --- PAYMENTS ---
-router.post('/payment/intent', rateLimit({ scope: 'payment-intent', max: 20 }), verifyTurnstile, requireAuth, paymentController.createIntent);
+router.post('/payment/intent', rateLimit({ scope: 'payment-intent', max: 20 }), requireAuth, paymentController.createIntent);
 router.get('/payment/billing-profile', requireAuth, paymentController.getBillingProfile);
 router.post('/payment/billing-profile/email-verification', requireAuth, paymentController.requestBillingEmailVerification);
 router.post('/payment/billing-profile/email-verification/confirm', requireAuth, paymentController.verifyBillingEmail);

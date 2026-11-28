@@ -1073,7 +1073,15 @@ const paymentController = {
       return res.status(202).json({ success: true, challengeId: result.challengeId, expiresAt: result.expiresAt, message: 'Un code de confirmation a été envoyé à votre adresse email.' });
     } catch (error) {
       console.error('payment.billing.verify.request:', error);
-      return res.status(429).json({ success: false, message: error.message || 'Impossible d envoyer le code de confirmation.' });
+      const status = error.statusCode === 429 || error.code === 'COOLDOWN'
+        ? 429
+        : /Invalid object name|ECONNREFUSED|ETIMEDOUT|timeout|not configured/i.test(String(error?.message || ''))
+          ? 503
+          : 500;
+      return res.status(status).json({
+        success: false,
+        message: error.message || 'Impossible d envoyer le code de confirmation.',
+      });
     }
   },
 

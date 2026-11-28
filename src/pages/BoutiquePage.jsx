@@ -103,11 +103,11 @@ const getCategoryIcon = (category) => {
 
   // Sidebar réutilisable (Desktop fixe + Mobile drawer)
   const SidebarContent = () => (
-    <div className="flex flex-col h-full justify-between bg-[#090d16] text-white select-none">
-      <div className="p-3.5 space-y-4 overflow-y-auto">
-        
-        {/* Logo / Titre Sidebar */}
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+    <div className="flex flex-col h-full bg-[#090d16] text-white select-none">
+      
+      {/* 1. HAUT FIXE : Logo + Bouton Accueil (NE SCROLLE PAS) */}
+      <div className="p-3.5 pb-2 shrink-0 space-y-3 border-b border-slate-800/80">
+        <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 bg-[#CE1126] inline-block" />
             <span className="text-xs font-black uppercase tracking-[0.2em] text-white">
@@ -132,51 +132,52 @@ const getCategoryIcon = (category) => {
           <FaHome className="text-xs" />
           <span>Accueil Plateforme</span>
         </button>
+      </div>
 
-        {/* Liste des 7 Catégories + Tous */}
-        <div className="space-y-1.5">
-          <p className="text-[9px] font-black uppercase tracking-[0.18em] text-slate-500 px-1">
-            Branches d&apos;Assurance ({insurancePacks.length})
-          </p>
-          <div className="space-y-1">
-            {categories.map((cat) => {
-              const Icon = cat.icon;
-              const isActive = activeFilter === cat.name;
-              const count =
-                cat.name === "Tous"
-                  ? insurancePacks.length
-                  : insurancePacks.filter((p) => p.category === cat.name).length;
+      {/* 2. MILIEU SCROLLABLE : Liste des catégories (PREND TOUT L'ESPACE VIDE) */}
+      <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-1.5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+        <p className="text-[9px] font-black uppercase tracking-[0.18em] text-slate-500 px-1 mb-2">
+          Branches d&apos;Assurance ({insurancePacks.length})
+        </p>
+        
+        <div className="space-y-1">
+          {categories.map((cat) => {
+            const Icon = cat.icon;
+            const isActive = activeFilter === cat.name;
+            const count =
+              cat.name === "Tous"
+                ? insurancePacks.length
+                : insurancePacks.filter((p) => p.category === cat.name).length;
 
-              return (
-                <button
-                  key={cat.name}
-                  type="button"
-                  onClick={() => {
-                    setActiveFilter(cat.name);
-                    setIsMobileSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 text-left text-[11px] font-bold border transition-all cursor-pointer ${
-                    isActive
-                      ? 'bg-[#CE1126]/15 border-[#CE1126] text-white shadow-sm'
-                      : 'bg-[#111827]/50 border-slate-800/80 text-slate-400 hover:text-white hover:border-slate-700'
-                  }`}
-                >
-                  <span className="flex items-center gap-2 min-w-0">
-                    <Icon className={`${cat.color} shrink-0 text-xs`} />
-                    <span className="truncate">{cat.name}</span>
-                  </span>
-                  <span className="text-[9px] font-mono px-1.5 py-0.5 bg-[#090d16] text-slate-300 shrink-0">
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+            return (
+              <button
+                key={cat.name}
+                type="button"
+                onClick={() => {
+                  setActiveFilter(cat.name);
+                  setIsMobileSidebarOpen(false);
+                }}
+                className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 text-left text-[11px] font-bold border transition-all cursor-pointer ${
+                  isActive
+                    ? 'bg-[#CE1126]/15 border-[#CE1126] text-white shadow-sm'
+                    : 'bg-[#111827]/50 border-slate-800/80 text-slate-400 hover:text-white hover:border-slate-700'
+                }`}
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <Icon className={`${cat.color} shrink-0 text-xs`} />
+                  <span className="truncate">{cat.name}</span>
+                </span>
+                <span className="text-[9px] font-mono px-1.5 py-0.5 bg-[#090d16] text-slate-300 shrink-0">
+                  {count}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Pied du Sidebar */}
-      <div className="p-3.5 border-t border-slate-800 bg-[#050811] space-y-2">
+      {/* 3. PIED DU SIDEBAR : Toujours collé en bas de l'écran */}
+      <div className="shrink-0 p-3.5 border-t border-slate-800 bg-[#050811] space-y-2">
         <button
           type="button"
           onClick={() => navigate('/work')}
@@ -196,37 +197,43 @@ const getCategoryIcon = (category) => {
     </div>
   );
 
+
   return (
     <div className="min-h-screen bg-[#090d16] text-white flex antialiased font-sans">
       
-      {/* ================= 1. SIDEBAR FIXE DE HAUT EN BAS (DESKTOP) ================= */}
-      <aside className="hidden lg:block fixed inset-y-0 left-0 w-64 border-r border-slate-800 z-40">
-        <SidebarContent />
-      </aside>
+{/* SIDEBAR DESKTOP */}
+<aside className="hidden lg:block fixed top-0 left-0 w-64 h-screen border-r border-slate-800 z-40 bg-[#090d16]">
+  <SidebarContent />
+</aside>
 
-      {/* SIDEBAR COULISSANT (MOBILE) */}
+
+      {/* SIDEBAR COULISSANT (MOBILE - PASSE AU-DESSUS DE TOUT) */}
       <AnimatePresence>
         {isMobileSidebarOpen && (
           <>
+            {/* Fond noir qui masque toute la page et la navbar */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsMobileSidebarOpen(false)}
-              className="fixed inset-0 bg-black/75 z-50 lg:hidden"
+              className="fixed inset-0 bg-black/80 backdrop-blur-xs z-[999] lg:hidden"
             />
+            
+            {/* Tiroir du menu sur toute la hauteur dynamique de l'écran mobile (100dvh) */}
             <motion.aside
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ type: 'tween', duration: 0.25 }}
-              className="fixed inset-y-0 left-0 w-72 max-w-[85vw] border-r border-slate-800 z-50 lg:hidden"
+              className="fixed top-0 left-0 h-[100dvh] w-72 max-w-[85vw] border-r border-slate-800 z-[1000] lg:hidden bg-[#090d16]"
             >
               <SidebarContent />
             </motion.aside>
           </>
         )}
       </AnimatePresence>
+
 
       {/* ================= 2. CONTENU PRINCIPAL (DÉCALÉ DE w-64 SUR DESKTOP) ================= */}
       <div className="flex-1 flex flex-col min-w-0 lg:pl-64">

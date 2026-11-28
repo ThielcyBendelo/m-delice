@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { getCountries, getCountryCallingCode, parsePhoneNumberFromString } from 'libphonenumber-js';
 import authService from '../services/authService';
 import notificationService from '../services/notificationService';
-import TurnstileField from './TurnstileField';
+// import TurnstileField from './TurnstileField';
 import {
   FaShieldAlt, FaEnvelope, FaArrowRight, FaSpinner, FaGoogle,
   FaGlobe, FaChevronDown, FaPhone, FaCheckCircle, FaEye, FaEyeSlash, FaKey,
@@ -77,13 +77,12 @@ function generatePassword() {
   crypto.getRandomValues(values);
   return Array.from(values, (value) => alphabet[value % alphabet.length]).join('');
 }
-
 export default function SecureRegister() {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
   const [phoneVerification, setPhoneVerification] = useState(null);
   const [verificationCode, setVerificationCode] = useState('');
-  const [turnstileToken, setTurnstileToken] = useState('');
+  // const [turnstileToken, setTurnstileToken] = useState('');
   const [googleReady, setGoogleReady] = useState(false);
   const [googleClientId, setGoogleClientId] = useState('');
   const [phoneCountryIso, setPhoneCountryIso] = useState('FR');
@@ -101,7 +100,7 @@ export default function SecureRegister() {
     phoneCountryCode: '33',
     phone: ''
   });
-  const turnstileTokenRef = useRef('');
+  // const turnstileTokenRef = useRef('');
   const registrationDataRef = useRef({ formData, phoneCountryIso });
   const googleBtnRef = useRef(null);
 
@@ -145,7 +144,7 @@ export default function SecureRegister() {
                 setRegistrationStatus('Votre numéro est nécessaire pour la vérification de sécurité par SMS.');
                 return;
               }
-              var result = await authService.loginWithGoogle(response.credential, turnstileTokenRef.current, {
+              var result = await authService.loginWithGoogle(response.credential,  {
                 phone: googlePhone.number,
                 phoneCountryCode: googlePhone.countryCallingCode,
                 phoneCountryIso: currentRegistration.phoneCountryIso,
@@ -196,7 +195,7 @@ export default function SecureRegister() {
       }
     })();
     return function () { cancelled = true; };
-  }, [turnstileToken]);
+  }, []);
 
   const handleInputChange = function (e) {
     var name = e.target.name;
@@ -263,7 +262,7 @@ export default function SecureRegister() {
         phone: parsedPhone.number,
         phoneCountryCode: parsedPhone.countryCallingCode,
         phoneCountryIso: phoneCountryIso
-        ,turnstileToken
+        // ,turnstileToken
       });
 
       if (result && result.success) {
@@ -393,7 +392,7 @@ export default function SecureRegister() {
 
         {/* Formulaire */}
         <form onSubmit={handleFormSubmit} className="space-y-4">
-          <TurnstileField onToken={updateTurnstileToken} />
+          {/* <TurnstileField onToken={updateTurnstileToken} /> */}
 
           {/* ÉTAPE VÉRIFICATION SMS */}
           {phoneVerification ? (
@@ -526,7 +525,7 @@ export default function SecureRegister() {
                 />
               </div>
 
-              {/* Mot de passe */}
+                          {/* Mot de passe */}
               <div className="space-y-1.5">
                 <label className="text-[10px] font-black uppercase tracking-widest text-slate-600 flex items-center gap-1.5">
                   <FaLock size={11} className="text-[#CE1126]" /> Mot de passe
@@ -551,6 +550,44 @@ export default function SecureRegister() {
                     {showPassword ? <FaEyeSlash size={14} /> : <FaEye size={14} />}
                   </button>
                 </div>
+              </div>
+
+              {/* Confirmation du mot de passe */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-600 flex items-center gap-1.5">
+                  <FaLock size={11} className="text-[#CE1126]" /> Confirmer le mot de passe
+                </label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    name="confirmPassword"
+                    required
+                    autoComplete="new-password"
+                    value={formData.confirmPassword}
+                    onChange={handleInputChange}
+                    placeholder="Retapez votre mot de passe"
+                    className={`w-full border bg-slate-50/70 pl-3.5 pr-10 py-2.5 sm:py-3 text-sm font-bold outline-none transition focus:bg-white text-slate-900 rounded-none placeholder-slate-400 ${
+                      formData.confirmPassword && formData.password !== formData.confirmPassword
+                        ? 'border-[#CE1126] focus:border-[#CE1126]'
+                        : 'border-slate-300 focus:border-[#CE1126]'
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1.5 cursor-pointer"
+                  >
+                    {showPassword ? <FaEyeSlash size={14} /> : <FaEye size={14} />}
+                  </button>
+                </div>
+
+                {/* Message d'erreur visuel instantané si les mots de passe diffèrent */}
+                {formData.confirmPassword && formData.password !== formData.confirmPassword && (
+                  <p className="text-[11px] font-bold text-[#CE1126] mt-1">
+                    Les mots de passe ne correspondent pas.
+                  </p>
+                )}
               </div>
             </>
           )}

@@ -1,18 +1,24 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
 // Services
 import audioService from '../services/audioService';
 import authService from '../services/authService';
-import { useLanguage } from '../contexts/LanguageContext.jsx';
+import {
+  STAFF_ROLES,
+  ROLE_LABELS,
+  getAccessibleDashboardItems,
+} from '../dashboard/config/dashboardNav';
+
+const MotionDiv = motion.div;
 
 // Icônes épurées adaptées à la Fintech et l'Assurance
 import { 
   FaBars, FaTimes, FaShieldAlt, FaFileContract, 
   FaSearch, FaUserShield, FaUserCircle,
-  FaCalculator, FaBriefcaseMedical, FaHome, FaReceipt, FaCog,
-  FaHeartbeat, FaCar, FaGraduationCap, FaPlaneDeparture, FaBuilding, FaUsers, FaHardHat, FaArrowRight, FaFacebook,
+  FaCalculator, FaBriefcaseMedical, FaHome, FaChevronDown, FaSignOutAlt,
+  FaHeartbeat, FaCar, FaGraduationCap, FaPlaneDeparture, FaBuilding, FaUsers, FaHardHat, FaFacebook,
   FaLinkedin
 } from 'react-icons/fa';
 import { FaWhatsapp } from 'react-icons/fa';
@@ -34,39 +40,16 @@ const SEARCHABLE_CATALOG = [
   { id: 's-4', type: 'Réseau National', title: 'Cliniques & Garages Agréés ARCA en RDC', category: 'Partenaires', price: 'Kinshasa / Lubumbashi / Goma', path: '/reseau-soins', icon: FaBriefcaseMedical, color: 'text-[#00A3E0]' }
 ];
 
-
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) {
-      setSearchOpen(true);
-      return;
-    }
-
-    const firstMatch = searchCatalogItems.find(
-      (item) =>
-        item.title.toLowerCase().includes(q) ||
-        item.cat.toLowerCase().includes(q)
-    );
-
-    // Ferme le clavier mobile proprement
-    if (document.activeElement instanceof HTMLElement) {
-      document.activeElement.blur();
-    }
-
-    setSearchOpen(false);
-    setSearchQuery("");
-    navigate(firstMatch ? firstMatch.path : `/packs-micro?q=${encodeURIComponent(q)}`);
-  };
-
 export default function NavbarSecured() {
   const navigate = useNavigate();
+  const location = useLocation();
   const userMenuRef = useRef(null);
   const modalInputRef = useRef(null);
   
   // États d'affichage de l'interface
   const [isOpen, setIsOpen] = useState(false); // Menu mobile plein écran
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(() => authService.isLoggedIn());
+  const [currentUser, setCurrentUser] = useState(() => authService.getCurrentUser() || {});
   const [isSticky, setIsSticky] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -124,15 +107,20 @@ export default function NavbarSecured() {
 
   // Synchronisation de la session d'authentification
   useEffect(() => {
-    authService.initialize().then(() => {
+    const syncAuthState = () => {
       setIsAuthenticated(authService.isLoggedIn());
-    });
+      setCurrentUser(authService.getCurrentUser() || {});
+    };
 
-    const interval = setInterval(() => {
-      setIsAuthenticated(authService.isLoggedIn());
-    }, 2000);
+    authService.initialize().then(syncAuthState);
+    window.addEventListener('storage', syncAuthState);
 
-    return () => clearInterval(interval);
+    const interval = setInterval(syncAuthState, 2000);
+
+    return () => {
+      window.removeEventListener('storage', syncAuthState);
+      clearInterval(interval);
+    };
   }, []);
 
   // Verrouillage du scroll du body quand le menu mobile ou le modal de recherche est ouvert
@@ -174,35 +162,31 @@ export default function NavbarSecured() {
     );
   }, [searchQuery]);
 
-  const currentUser = authService.getCurrentUser() || {};
+  const handleLogout = () => {
+    setIsOpen(false);
+    setSearchOpen(false);
+    setSearchQuery("");
+    setUserMenuOpen(false);
+    authService.logout();
+  };
+
   const displayName = currentUser.name || `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || 'Utilisateur';
   const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'U';
-  const normalizedRole = String(currentUser.role || '').toLowerCase();
-  const isStaff = ['admin', 'agent', 'finance', 'claims_manager'].includes(normalizedRole);
-  const roleLabel = {
-    admin: 'Administrateur',
-    agent: 'Agent',
-    finance: 'Finance',
-    claims_manager: 'Gestionnaire sinistres',
-    diaspora: 'Client diaspora',
-    client: 'Client assuré',
-  }[normalizedRole] || 'Utilisateur assuré';
+  const normalizedRole = String(currentUser.role || 'client').trim().toLowerCase();
+  const isStaff = STAFF_ROLES.has(normalizedRole);
+  const roleLabel = ROLE_LABELS[normalizedRole] || 'Utilisateur assuré';
+  const dashboardMenuItems = useMemo(
+    () => (isAuthenticated ? getAccessibleDashboardItems(normalizedRole) : []),
+    [isAuthenticated, normalizedRole]
+  );
 
-  // Liens pour le menu mobile plein écran
-  const mobileLinks = [
-    { href: '/', label: 'Accueil', icon: <FaHome className="text-[#00A3E0]" /> },
-    { href: '/packs-micro', label: 'Packs Micro-Assurance', icon: <FaShieldAlt className="text-[#CE1126]" /> },
-    { href: '/simulateur', label: 'Simulateur Devis', icon: <FaCalculator className="text-[#FDD100]" /> },
-    { href: '/reseau-soins', label: 'Réseau de Soins Agréé', icon: <FaBriefcaseMedical className="text-emerald-400" /> },
-    { href: '/verification-hopital', label: 'Vérification Hôpital', icon: <FaShieldAlt className="text-cyan-400" /> },
-    { href: '/declaration-sinistre', label: 'Déclarer un Sinistre', icon: <FaFileContract className="text-[#CE1126]" /> },
-  ];
+  const isDashboardItemActive = (item) => (
+    item.exact
+      ? location.pathname === item.path
+      : location.pathname.startsWith(item.path)
+  );
 
-  if (isAuthenticated) {
-    mobileLinks.push({ href: '/dashboard', label: 'Mon Espace Privé', icon: <FaUserShield className="text-emerald-400" /> });
-  }
-
-    const navCategories = [
+  const navCategories = [
     {
       id: "offres",
       label: "Assurances",
@@ -222,11 +206,18 @@ export default function NavbarSecured() {
     }
   ];
 
-  if (isAuthenticated) {
-    navCategories[1].items.push({
-      href: '/dashboard',
-      label: 'Mon Espace Privé',
-      icon: <FaUserShield />
+  if (isAuthenticated && dashboardMenuItems.length > 0) {
+    navCategories.push({
+      id: "espace-prive",
+      label: isStaff ? `Console ${roleLabel}` : "Mon Espace Privé",
+      items: dashboardMenuItems.map((item) => {
+        const Icon = item.icon;
+        return {
+          href: item.path,
+          label: item.label,
+          icon: <Icon />,
+        };
+      }),
     });
   }
 
@@ -266,7 +257,7 @@ export default function NavbarSecured() {
               <FaBars size={16} />
             </button>
 
-            <motion.div
+            <MotionDiv
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               className="flex items-center gap-2 cursor-pointer shrink-0 group select-none"
@@ -281,7 +272,7 @@ export default function NavbarSecured() {
               <span className="px-1.5 py-0.5 bg-[#CE1126]/15 border border-[#CE1126]/40 text-[#CE1126] text-[9px] font-black uppercase tracking-widest">
                 RDC
               </span>
-            </motion.div>
+            </MotionDiv>
           </div>
 
           {/* Centre : Barre de Recherche Instantanée (Sans catégories sur la navbar) */}
@@ -323,7 +314,9 @@ export default function NavbarSecured() {
               <div ref={userMenuRef} className="relative">
                 <button
                   type="button"
-                  onClick={() => setUserMenuOpen(!userMenuOpen)}
+                  onClick={() => setUserMenuOpen((open) => !open)}
+                  aria-expanded={userMenuOpen}
+                  aria-haspopup="menu"
                   className="flex items-center gap-2 px-2.5 py-1.5 bg-[#111827] hover:bg-slate-800 border border-slate-800 text-white transition-colors cursor-pointer"
                 >
                   <span className="w-6 h-6 bg-[#CE1126] text-white text-[10px] font-black flex items-center justify-center shrink-0">
@@ -337,35 +330,69 @@ export default function NavbarSecured() {
                       {roleLabel}
                     </span>
                   </div>
+                  <FaChevronDown
+                    size={10}
+                    className={`hidden sm:block text-slate-400 transition-transform duration-200 ${userMenuOpen ? 'rotate-180' : ''}`}
+                  />
                 </button>
 
                 {userMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-52 bg-[#111827] border border-slate-800 shadow-2xl z-50 py-1">
-                    <div className="px-3 py-2 border-b border-slate-800 sm:hidden">
-                      <p className="text-xs font-black text-white truncate">{displayName}</p>
-                      <p className="text-[10px] text-slate-400">{roleLabel}</p>
+                  <div
+                    role="menu"
+                    aria-label="Menu utilisateur"
+                    className="absolute right-0 mt-2 w-64 sm:w-72 bg-[#111827] border border-slate-800 shadow-2xl z-50 flex flex-col"
+                  >
+                    <div className="px-3.5 py-2.5 border-b border-slate-800 bg-[#0b1120]">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-black text-white truncate">{displayName}</p>
+                        <span className="px-1.5 py-0.5 bg-[#CE1126]/15 border border-[#CE1126]/40 text-[#CE1126] text-[9px] font-black uppercase tracking-wider shrink-0">
+                          {dashboardMenuItems.length} pages
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-[#00A3E0] font-bold uppercase tracking-wider mt-0.5">
+                        {roleLabel}
+                      </p>
+                      {currentUser.email && (
+                        <p className="text-[10px] text-slate-400 truncate mt-0.5">
+                          {currentUser.email}
+                        </p>
+                      )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={(e) => handleNavClick(isStaff ? '/admin' : '/dashboard', e)}
-                      className="w-full px-3 py-2 text-left text-xs font-bold text-slate-200 hover:bg-[#CE1126] hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
-                    >
-                      <FaUserShield /> Mon Espace
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => handleNavClick('/mes-contrats', e)}
-                      className="w-full px-3 py-2 text-left text-xs font-bold text-slate-200 hover:bg-[#CE1126] hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
-                    >
-                      <FaReceipt /> Mes Contrats
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => handleNavClick('/parametres', e)}
-                      className="w-full px-3 py-2 text-left text-xs font-bold text-slate-200 hover:bg-[#CE1126] hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
-                    >
-                      <FaCog /> Paramètres
-                    </button>
+
+                    <div className="max-h-[min(60vh,380px)] overflow-y-auto py-1 divide-y divide-slate-800/50">
+                      {dashboardMenuItems.map((item) => {
+                        const Icon = item.icon;
+                        const active = isDashboardItemActive(item);
+                        return (
+                          <button
+                            key={item.path}
+                            type="button"
+                            role="menuitem"
+                            onClick={(e) => handleNavClick(item.path, e)}
+                            className={`w-full px-3.5 py-2 text-left text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[#CE1126] text-white'
+                                : 'text-slate-200 hover:bg-[#CE1126]/90 hover:text-white'
+                            }`}
+                          >
+                            <Icon className="shrink-0 text-[13px] opacity-90" />
+                            <span className="truncate">{item.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="border-t border-slate-800 p-1.5 bg-[#0b1120]">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleLogout}
+                        className="w-full px-3 py-2 text-left text-xs font-black uppercase tracking-wider text-red-400 hover:bg-red-950/60 hover:text-red-300 flex items-center gap-2 transition-colors cursor-pointer"
+                      >
+                        <FaSignOutAlt className="shrink-0" />
+                        <span>Déconnexion</span>
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -389,7 +416,7 @@ export default function NavbarSecured() {
       createPortal(
         <AnimatePresence>
           {(searchOpen || searchQuery.trim().length > 0) && (
-            <motion.div
+            <MotionDiv
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -422,10 +449,7 @@ export default function NavbarSecured() {
 
                   <button
                     type="button"
-                    onClick={() => {
-                      setSearchOpen(false);
-                      setSearchQuery("");
-                    }}
+                    onClick={handleCloseSearchModal}
                     className="px-3.5 py-2.5 sm:py-3 bg-[#111827] hover:bg-[#CE1126] border border-slate-800 text-white text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
                   >
                     <FaTimes size={14} />
@@ -447,54 +471,41 @@ export default function NavbarSecured() {
                       RDC • ARCA
                     </span>
                   </div>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {[
-                      { title: "Pack Santé Maman", cat: "Santé", price: "45 $/mois", path: "/packs-micro" },
-                      { title: "Auto Confort Tiers-Payant", cat: "Automobile", price: "29 $/mois", path: "/packs-micro" },
-                      { title: "Student Protect RDC", cat: "Scolaire", price: "15 $/mois", path: "/packs-micro" },
-                      { title: "Pack Diaspora Congo", cat: "Voyage", price: "55 $/séjour", path: "/packs-micro" },
-                      { title: "Assurance Habitation & Incendie", cat: "Habitation", price: "20 $/mois", path: "/packs-micro" },
-                      { title: "Assurance Santé Collective", cat: "Entreprise", price: "Sur devis", path: "/packs-micro" },
-                      { title: "Accidents du Travail & Prévoyance", cat: "Prévoyance", price: "Sur devis", path: "/packs-micro" },
-                      { title: "Simulateur de Devis Instantané", cat: "Outil", price: "Gratuit", path: "/simulateur" },
-                      { title: "Déclarer un Sinistre 24/7", cat: "Assistance", price: "Express", path: "/declaration-sinistre" }
-                    ]
-                      .filter((item) => {
-                        const q = searchQuery.trim().toLowerCase();
-                        if (!q) return true;
+                  {searchResults.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {searchResults.map((item) => {
+                        const ItemIcon = item.icon;
                         return (
-                          item.title.toLowerCase().includes(q) ||
-                          item.cat.toLowerCase().includes(q)
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={(e) => handleNavClick(item.path, e)}
+                            className="p-4 bg-[#111827] hover:bg-[#1a2234] border border-slate-800 hover:border-[#CE1126] text-left transition-all flex flex-col justify-between gap-2 cursor-pointer"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-[#CE1126]">
+                                <ItemIcon className={item.color} />
+                                {item.category}
+                              </span>
+                              <span className="text-[10px] font-mono font-bold text-emerald-400">
+                                {item.price}
+                              </span>
+                            </div>
+                            <p className="text-xs sm:text-sm font-black text-white">
+                              {item.title}
+                            </p>
+                          </button>
                         );
-                      })
-                      .map((item, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={(e) => {
-                            setSearchOpen(false);
-                            setSearchQuery("");
-                            handleNavClick(item.path, e);
-                          }}
-                          className="p-4 bg-[#111827] hover:bg-[#1a2234] border border-slate-800 hover:border-[#CE1126] text-left transition-all flex flex-col justify-between gap-2 cursor-pointer"
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="text-[9px] font-black uppercase tracking-widest text-[#CE1126]">
-                              {item.cat}
-                            </span>
-                            <span className="text-[10px] font-mono font-bold text-emerald-400">
-                              {item.price}
-                            </span>
-                          </div>
-                          <p className="text-xs sm:text-sm font-black text-white">
-                            {item.title}
-                          </p>
-                        </button>
-                      ))}
-                  </div>
+                      })}
+                    </div>
+                  ) : (
+                    <div className="p-6 border border-slate-800 bg-[#111827] text-center text-xs font-bold text-slate-400">
+                      Aucun résultat trouvé pour « {searchQuery} ».
+                    </div>
+                  )}
                 </div>
               </div>
-            </motion.div>
+            </MotionDiv>
           )}
         </AnimatePresence>,
         document.body
@@ -505,7 +516,7 @@ export default function NavbarSecured() {
       createPortal(
         <AnimatePresence>
           {isOpen && (
-            <motion.div
+            <MotionDiv
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
@@ -553,10 +564,30 @@ export default function NavbarSecured() {
                 <button
                   type="button"
                   onClick={(e) => handleNavClick('/packs-micro', e)}
-                  className="w-full py-3.5 px-4 bg-[#CE1126] text-white font-black text-xs uppercase tracking-widest text-center"
+                  className="w-full py-3.5 px-4 bg-[#CE1126] text-white font-black text-xs uppercase tracking-widest text-center cursor-pointer"
                 >
                   Voir tous les Packs Micro-Assurance
                 </button>
+
+                {isAuthenticated ? (
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="w-full py-3 px-4 bg-[#111827] border border-red-900/60 text-red-400 font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <FaSignOutAlt />
+                    <span>Déconnexion</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={(e) => handleNavClick('/login', e)}
+                    className="w-full py-3 px-4 bg-[#111827] border border-slate-800 text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <FaUserCircle />
+                    <span>Connexion</span>
+                  </button>
+                )}
               </div>
 
               {/* Pied du Menu Mobile */}
@@ -568,7 +599,7 @@ export default function NavbarSecured() {
                   <FaLinkedin />
                 </div>
               </div>
-            </motion.div>
+            </MotionDiv>
           )}
         </AnimatePresence>,
         document.body

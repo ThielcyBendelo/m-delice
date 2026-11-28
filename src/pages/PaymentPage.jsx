@@ -49,6 +49,7 @@ export default function PaymentPage() {
   const [billingChallengeId, setBillingChallengeId] = useState('');
   const [billingCode, setBillingCode] = useState('');
   const [billingEmailVerified, setBillingEmailVerified] = useState(false);
+  const [isBillingSubmitting, setIsBillingSubmitting] = useState(false);
   const [mobileMoneyPending, setMobileMoneyPending] = useState(null);
 
   useEffect(() => {
@@ -66,12 +67,18 @@ export default function PaymentPage() {
   }, [paymentMethod]);
 
   useEffect(() => {
+    if (!authService.isLoggedIn()) return;
+    let cancelled = false;
     secureAPIClient.get('/payment/billing-profile').then((response) => {
+      if (cancelled) return;
       const profile = response.data?.billingProfile;
       if (profile) setBilling({ fullName: profile.FullName || profile.fullName || '', email: profile.email || '', phone: profile.phone || '', address: profile.address || '', region: profile.region || '', city: profile.city || '', postalCode: profile.postalCode || '', country: profile.country || 'RDC' });
     }).catch(() => {
-      setBillingStatus('Vos informations de facturation seront demandées avant la confirmation.');
+      if (!cancelled) {
+        setBillingStatus('Vos informations de facturation seront demandées avant la confirmation.');
+      }
     });
+    return () => { cancelled = true; };
   }, []);
 
   const updateBilling = (event) => {
@@ -80,6 +87,8 @@ export default function PaymentPage() {
   };
 
   const requestBillingVerification = async () => {
+    if (isBillingSubmitting) return;
+    setIsBillingSubmitting(true);
     setBillingStatus('Envoi du code de confirmation à votre adresse email...');
     try {
       const response = await secureAPIClient.post('/payment/billing-profile/email-verification', billing);
@@ -89,10 +98,14 @@ export default function PaymentPage() {
     } catch (error) {
       setBillingStatus(error.userMessage || 'Impossible d’envoyer le code de confirmation.');
       notificationService.error(error.userMessage || 'Impossible d’envoyer le code de confirmation.');
+    } finally {
+      setIsBillingSubmitting(false);
     }
   };
 
   const confirmBillingEmail = async () => {
+    if (isBillingSubmitting) return;
+    setIsBillingSubmitting(true);
     try {
       const response = await secureAPIClient.post('/payment/billing-profile/email-verification/confirm', { ...billing, challengeId: billingChallengeId, code: billingCode });
       if (!response.data?.success) throw new Error(response.data?.message || 'Code invalide.');
@@ -103,14 +116,18 @@ export default function PaymentPage() {
       setBillingEmailVerified(false);
       setBillingStatus(error.userMessage || error.message || 'Code invalide ou expiré.');
       notificationService.error(error.userMessage || error.message || 'Code invalide ou expiré.');
+    } finally {
+      setIsBillingSubmitting(false);
     }
   };
 
   const saveBilling = async () => {
+    if (isBillingSubmitting) return;
     if (!billingEmailVerified) {
       await requestBillingVerification();
       return;
     }
+    setIsBillingSubmitting(true);
     setBillingStatus('Enregistrement de vos informations de facturation...');
     try {
       const response = await secureAPIClient.put('/payment/billing-profile', billing);
@@ -119,6 +136,8 @@ export default function PaymentPage() {
     } catch (error) {
       setBillingStatus(error.userMessage || 'Impossible d’enregistrer ces informations.');
       notificationService.error(error.userMessage || 'Impossible d’enregistrer les informations de facturation.');
+    } finally {
+      setIsBillingSubmitting(false);
     }
   };
 
@@ -385,11 +404,11 @@ export default function PaymentPage() {
         <input name="postalCode" value={billing.postalCode} onChange={updateBilling} placeholder="Code postal (facultatif)" autoComplete="postal-code" className="w-full border border-slate-800 bg-[#090d16] px-3 py-3 text-sm font-semibold text-white outline-none focus:border-[#CE1126]" />
         {billingChallengeId && !billingEmailVerified && <div className="flex gap-2">
           <input inputMode="numeric" maxLength="6" value={billingCode} onChange={(event) => setBillingCode(event.target.value.replace(/\D/g, ''))} placeholder="Code reçu par email" className="min-w-0 flex-1 border border-slate-800 bg-[#090d16] px-3 py-2 text-sm font-semibold text-white outline-none focus:border-[#CE1126]" />
-          <button type="button" onClick={confirmBillingEmail} className="border border-emerald-700 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-emerald-400">Confirmer</button>
+          <button type="button" disabled={isBillingSubmitting} onClick={confirmBillingEmail} className="border border-emerald-700 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-emerald-400 disabled:opacity-50">Confirmer</button>
         </div>}
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={saveBilling} className="border border-slate-600 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-white hover:border-[#CE1126]">{billingEmailVerified ? 'Enregistrer ces informations' : 'Vérifier mon email'}</button>
-          <button type="button" onClick={deleteBilling} className="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-slate-500 hover:text-white">Supprimer</button>
+          <button type="button" disabled={isBillingSubmitting} onClick={saveBilling} className="border border-slate-600 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-white hover:border-[#CE1126] disabled:opacity-50">{billingEmailVerified ? 'Enregistrer ces informations' : 'Vérifier mon email'}</button>
+          <button type="button" disabled={isBillingSubmitting} onClick={deleteBilling} className="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-slate-500 hover:text-white disabled:opacity-50">Supprimer</button>
         </div>
         {billingStatus && <p className="text-[10px] leading-relaxed text-slate-400" aria-live="polite">{billingStatus}</p>}
       </div>
