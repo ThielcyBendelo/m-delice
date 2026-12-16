@@ -1,0 +1,10 @@
+◇ injected env (22) from server\.env // tip: ⌘ override existing { override: true }
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+◇ injected env (2) from src\.env // tip: ⌁ auth for agents [www.vestauth.com]
+◇ injected env (0) from server\.env // tip: ◈ secrets for agents [www.dotenvx.com]
+◇ injected env (0) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+◇ injected env (0) from src\.env // tip: ⌘ override existing { override: true }
+ESNAS API listening on http://0.0.0.0:5000/api/health
+[automation] enabled, interval 60 min
+SQL Server connecte (primaire) -> localhost\SQLEXPRESS/DrcAssurancesDB [sqlauth]
+📬 Notification queued [email] Police émise DRC-2026-79093

@@ -1,0 +1,546 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =========================================================================
+    1. VARIABLES DE THÈME ET CONFIGURATION GLOBALE (:root)
+   ========================================================================= */
+:root {
+  /* 2026 FINTECH IDENTITY : Dark/Premium Onyx Palette */
+  --bg: #090d16;             /* Fond principal noir profond Fintech */
+  --surface: #111827;        /* Arrière-plan des cartes (Gris anthracite) */
+  --text-dark: #f8fafc;      /* Texte principal (Blanc pur pour contraste maximal) */
+  --text-muted: #94a3b8;     /* Texte secondaire (Gris argent scannable) */
+  
+  /* Couleurs primaires de la marque - Éclat accentué sur fond sombre */
+  --accent-rouge: #CE1126;   /* Rouge officiel RDC (Couleur d'action) */
+  --accent-bleu: #00A3E0;    /* Bleu ciel officiel RDC (Certifications) */
+  --accent-or: #FDD100;      /* Jaune Or officiel RDC (Finances et valeurs) */
+  --border-color: #1f2937;   /* Bordures sombres discrètes et géométriques */
+
+  /* Versions RGB pour la gestion des opacités via Tailwind (rgba) */
+  --accent-rouge-rgb: 206 17 38;
+  --accent-bleu-rgb: 0 163 224;
+}
+
+/* Le thème sombre reste inchangé. Ces règles ne s'activent que lorsque
+   l'utilisateur choisit explicitement le mode clair. */
+html[data-theme="light"] {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --text-dark: #0f172a;
+  --text-muted: #475569;
+  --border-color: #cbd5e1;
+}
+
+html[data-theme="light"] body {
+  background-color: var(--bg);
+  color: var(--text-dark);
+}
+
+html[data-theme="light"] .bg-\[\#090d16\] {
+  background-color: #f8fafc;
+}
+
+html[data-theme="light"] .bg-\[\#111827\] {
+  background-color: #ffffff;
+}
+
+html[data-theme="light"] .bg-slate-950 {
+  background-color: #e2e8f0;
+}
+
+html[data-theme="light"] .text-white {
+  color: #0f172a;
+}
+
+html[data-theme="light"] .text-slate-300,
+html[data-theme="light"] .text-slate-400,
+html[data-theme="light"] .text-slate-500 {
+  color: #475569;
+}
+
+html[data-theme="light"] .border-slate-800,
+html[data-theme="light"] .border-slate-900 {
+  border-color: #cbd5e1;
+}
+
+html[data-theme="light"] input,
+html[data-theme="light"] textarea,
+html[data-theme="light"] select {
+  color: #0f172a;
+}
+
+html[data-theme="light"] .hero-section {
+  background: #eef2f7;
+  border-color: #d7dee8;
+}
+
+html[data-theme="light"] .hero-section .hero-card {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: #d5dde8;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.14);
+}
+
+html[data-theme="light"] .hero-section .hero-kicker {
+  color: #334155;
+}
+
+html[data-theme="light"] .hero-section .hero-title {
+  color: #0f172a;
+}
+
+html[data-theme="light"] .hero-section .hero-description-text {
+  color: #475569;
+}
+
+html[data-theme="light"] .hero-section .hero-description {
+  border-top: 0;
+  border-bottom: 0;
+}
+
+.hero-description-rule {
+  display: block;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #00a3e0 25%, #ce1126 75%, transparent);
+  opacity: 0.9;
+}
+
+html[data-theme="dark"] .hero-section .hero-description-text {
+  color: #e2e8f0;
+  text-shadow: 0 1px 12px rgba(0, 163, 224, 0.2);
+}
+
+html[data-theme="dark"] .hero-section .hero-description {
+  background: rgba(15, 23, 42, 0.42);
+}
+
+html[data-theme="light"] .hero-section .hero-description-rule {
+  background: linear-gradient(90deg, transparent, #0284c7 25%, #b91c1c 75%, transparent);
+  opacity: 0.85;
+}
+
+html[data-theme="light"] .hero-section .hero-primary-button {
+  border-color: #0f172a;
+  background-color: #0f172a;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .hero-section .hero-secondary-button {
+  border-color: #b91c1c;
+  color: #991b1b;
+}
+
+html[data-theme="light"] .navbar-main {
+  background-color: rgba(255, 255, 255, 0.96);
+  border-color: #d7dee8;
+}
+
+html[data-theme="light"] .navbar-main .text-white,
+html[data-theme="light"] .navbar-main .text-slate-300,
+html[data-theme="light"] .navbar-main .text-slate-400 {
+  color: #0f172a;
+}
+
+html[data-theme="light"] .navbar-sub {
+  background-color: rgba(248, 250, 252, 0.97);
+  border-color: #d7dee8;
+  color: #334155;
+}
+
+html[data-theme="light"] .navbar-sub .text-slate-300,
+html[data-theme="light"] .navbar-sub .text-slate-400 {
+  color: #334155;
+}
+
+html[data-theme="light"] .navbar-language-select,
+html[data-theme="light"] .navbar-language-select option {
+  color: #0f172a;
+  background-color: #ffffff;
+}
+
+html[data-theme="light"] .navbar-menu-toggle {
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+}
+
+html[data-theme="dark"] .navbar-menu-toggle {
+  border: 1px solid #334155;
+  background: #111827;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="light"] .navbar-mobile-menu {
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+html[data-theme="light"] .navbar-mobile-menu .text-white,
+html[data-theme="light"] .navbar-mobile-menu .text-slate-200,
+html[data-theme="light"] .navbar-mobile-menu .text-slate-400 {
+  color: #0f172a;
+}
+
+html[data-theme="light"] .navbar-mobile-menu .bg-\[\#111827\] {
+  background-color: #ffffff;
+}
+
+html[data-theme="dark"] .hero-section .hero-description {
+  border-top: 1px solid rgba(148, 163, 184, 0.18);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+/* Shared navigation and dashboard surface treatment. */
+.navbar-main {
+  background-color: #0b1f3a !important;
+  border-color: #17345d !important;
+}
+
+.navbar-main .text-white,
+.navbar-main .text-slate-300,
+.navbar-main .text-slate-400 {
+  color: #f8fafc;
+}
+
+.admin-shell,
+.admin-shell main,
+.admin-content {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+.admin-shell aside,
+.admin-shell header {
+  background-color: #ffffff !important;
+}
+
+.admin-shell .text-white {
+  color: #0f172a;
+}
+
+@media (min-width: 1024px) {
+  .navbar-desktop-links {
+    margin-inline: auto;
+  }
+}
+
+/* =========================================================================
+    2. RÈGLES DE BASE (HTML, BODY, TYPOGRAPHIES RECTILIGNES)
+   ========================================================================= */
+@layer base {
+  html {
+    @apply scroll-smooth;
+  }
+  
+  body {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    background-color: var(--bg);
+    color: var(--text-dark);
+    font-family: 'Saira', 'Antonio', Arial, sans-serif;
+  }
+
+  /* Polices de titrage combinant Saira et Antonio sans courbes */
+  h1, h2, h3 {
+    font-family: 'Antonio', Arial, sans-serif;
+    color: var(--text-dark);
+  }
+
+  h4, h5, h6 {
+    font-family: 'Saira', Arial, sans-serif;
+    color: var(--text-dark);
+  }
+}
+
+/* =========================================================================
+    3. UTILS ET ANIMATIONS TECHNIQUES (MACHINE À ÉCRIRE & FADE)
+   ========================================================================= */
+.typewriter {
+  overflow: hidden;
+  border-right: 0.15em solid var(--accent-rouge);
+  white-space: nowrap;
+  width: 0;
+  animation: typing 3s steps(20, end) forwards, blink-caret 0.75s step-end infinite;
+}
+
+@keyframes typing {
+  from { width: 0; }
+  to { width: 15ch; }
+}
+
+@keyframes blink-caret {
+  from, to { border-color: transparent; }
+  50% { border-color: var(--accent-rouge); }
+}
+
+.animate-fade-in {
+  opacity: 0;
+  transform: translateY(24px);
+  animation: fadeInUp 0.7s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes fadeInUp {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.fade-enter {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.fade-enter-active {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 420ms ease, transform 420ms ease;
+}
+
+.bg-linear-to-r {
+  background-image: linear-gradient(90deg, var(--accent-bleu), var(--accent-rouge));
+}
+.bg-linear-to-t {
+  background-image: linear-gradient(180deg, var(--accent-bleu), var(--accent-or));
+}
+
+/* Hide scrollbar pour la barre de filtres horizontale sur une ligne */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.touch-target {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+/* =========================================================================
+    4. COMPOSANTS LOGICIELS FINTECH RÉUTILISABLES (ANGLES 100% DROITS)
+   ========================================================================= */
+@layer components {
+  .admin-shell {
+    position: relative;
+    isolation: isolate;
+    background:
+      radial-gradient(circle at top left, rgba(0, 163, 224, 0.18), transparent 32%),
+      radial-gradient(circle at top right, rgba(253, 209, 0, 0.12), transparent 28%),
+      linear-gradient(180deg, #050816 0%, #0b1220 48%, #090d16 100%);
+  }
+
+  .admin-shell::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+    background-size: 36px 36px;
+    mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.65), transparent 92%);
+    opacity: 0.35;
+  }
+
+  .admin-panel {
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.88), rgba(17, 24, 39, 0.78));
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    box-shadow: 0 24px 80px rgba(2, 6, 23, 0.38);
+    backdrop-filter: blur(18px);
+  }
+
+  .admin-panel-light {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    box-shadow: 0 18px 50px rgba(15, 23, 42, 0.08);
+    backdrop-filter: blur(18px);
+  }
+
+  .admin-chip {
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(15, 23, 42, 0.72);
+    color: var(--text-dark);
+    backdrop-filter: blur(12px);
+  }
+
+  /* Cartes de l'écosystème aux bords carrés stricts */
+  .card-base {
+    background-color: var(--surface);
+    border-radius: 0px !important; /* 🟢 Angles droits stricts */
+    border: 1px solid var(--border-color);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  
+  .card-interactive {
+    border-radius: 0px !important;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  
+  .card-interactive:hover {
+    box-shadow: 0 12px 30px -5px rgba(var(--accent-rouge-rgb), 0.12);
+    transform: translateY(-2px);
+    border-color: rgba(var(--accent-rouge-rgb), 0.4);
+  }
+  
+  .card-hover-scale {
+    border-radius: 0px !important;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    will-change: transform;
+  }
+  
+  .card-hover-scale:hover {
+    transform: scale(1.02);
+  }
+
+  /* Champs de saisie des formulaires adaptés pour l'Onyx sombre */
+  .contact-input {
+    color: var(--text-dark) !important;
+    background-color: var(--surface) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 0px !important; /* 🟢 Carré rectangle */
+  }
+
+  .contact-input::placeholder {
+    color: var(--text-muted) !important;
+    opacity: 0.5;
+  }
+
+  /* Notifications système haut de gamme (Toast) harmonisées */
+  .custom-toast {
+    background: var(--surface) !important;
+    border: 1px solid rgba(var(--accent-rouge-rgb), 0.3) !important;
+    border-radius: 0px !important; /* 🟢 Angles droits stricts */
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+  }
+
+  .custom-toast-body {
+    color: var(--text-dark) !important;
+    font-family: 'Saira', sans-serif;
+    font-weight: 600;
+  }
+
+  .custom-toast-progress {
+    background: linear-gradient(90deg, var(--accent-rouge), var(--accent-or)) !important;
+  }
+
+  /* Surcharges de secours pour forcer l'homogénéité du mode sombre */
+  .text-gray-250 { color: var(--text-dark) !important; }
+  .text-gray-200 { color: var(--text-muted) !important; }
+  .text-gray-300 { color: var(--text-muted) !important; }
+  .text-gray-400 { color: var(--text-muted) !important; }
+  .text-gray-500 { color: var(--text-muted) !important; }
+  
+  .bg-dark-100 { background-color: var(--bg) !important; }
+  .bg-dark-200 { background-color: var(--surface) !important; }
+  .bg-dark-300 { background-color: var(--surface) !important; }
+  .bg-dark-400 { background-color: var(--border-color) !important; }
+
+  .border-dark-300,
+  .border-gray-700 { 
+    border-color: var(--border-color) !important; 
+  }
+
+  .hover\:border-purple:hover { border-color: var(--accent-rouge) !important; }
+  .hover\:text-purple-400:hover { color: var(--accent-rouge) !important; }
+  .hover\:bg-dark-400:hover { background-color: var(--border-color) !important; }
+  .hover\:bg-dark-500:hover { background-color: var(--surface) !important; }
+}
+
+/* ==========================================================================
+   BLOCAGE DU ZOOM AUTOMATIQUE SUR LES FORMULAIRES & MODALES (MOBILE)
+   ========================================================================== */
+@media screen and (max-width: 768px) {
+  input,
+  input[type="text"],
+  input[type="email"],
+  input[type="tel"],
+  input[type="number"],
+  input[type="password"],
+  input[type="date"],
+  input[type="search"],
+  select,
+  textarea {
+    /* Obligatoire à 16px (1rem) pour empêcher iOS/Android de zoomer au focus */
+    font-size: 16px !important;
+    line-height: 1.4 !important;
+    touch-action: manipulation;
+  }
+
+  /* Garde les placeholders discrets et compacts malgré le input à 16px */
+  input::placeholder,
+  textarea::placeholder {
+    font-size: 13px !important;
+  }
+
+  /* Évite le zoom au double-tap sur les boutons et labels dans les modales */
+  label,
+  button,
+  [role="dialog"],
+  .modal {
+    touch-action: manipulation;
+  }
+}
+
+/* Empêche le débordement horizontal lors de l'ouverture du clavier mobile */
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+
+body.hide-mobile-nav .mobile-bottom-nav,
+body.hide-mobile-nav nav.fixed.bottom-0,
+body.hide-mobile-nav .navbar-main,
+body.hide-mobile-nav nav.fixed {
+  display: none !important;
+}
+
+@keyframes rippleGridPulse {
+  0% {
+    transform: translate(-50%, -50%) scale(0.75);
+    opacity: 0.55;
+  }
+  70% {
+    opacity: 0.15;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.45);
+    opacity: 0;
+  }
+}
+
+.ripple-grid-lines {
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.06) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 50%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 50%, #000 35%, transparent 100%);
+}
+
+.ripple-wave {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(206, 17, 38, 0.28);
+  box-shadow: 0 0 40px rgba(0, 163, 224, 0.06) inset;
+  animation: rippleGridPulse 7s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+
